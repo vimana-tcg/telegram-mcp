@@ -218,6 +218,25 @@ def load_loop(name):
     return cfg, files, st
 
 
+def video_meta(path):
+    """Для видео-сторис send_story требует длительность и размер: берём их у ffprobe.
+    Длительность — целым числом секунд (с дробной Telegram отвечал MEDIA_FILE_INVALID)."""
+    if not path.lower().endswith((".mp4", ".mov")):
+        return {}
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=width,height:format=duration", "-of", "json", path],
+        capture_output=True, text=True, check=True,
+    ).stdout
+    d = json.loads(out)
+    st = d["streams"][0]
+    return {
+        "video_duration": int(float(d["format"]["duration"])),
+        "video_width": int(st["width"]),
+        "video_height": int(st["height"]),
+    }
+
+
 def save_loop_state(name, st):
     tmp = loop_state_path(name) + ".tmp"
     with open(tmp, "w") as f:
@@ -248,6 +267,7 @@ def run_loop(name):
             "caption": caps.get(f),
             "period_hours": period,
             "privacy": cfg.get("privacy", "everyone"),
+            **video_meta(f"{LOOPS}/{name}/{f}"),
         }
         for f in todo
     ]

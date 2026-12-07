@@ -29,4 +29,8 @@
   Его удалили, и с ~01.12 все запуски падали с `INIT FAIL` (причина в `data/story-mcp.log`).
 - Весь круг уходит за один вход в Telegram. После сбоя (FloodWait) скрипт ждёт 3 ч и досылает
   только то, что не вышло.
+- Видео (.mp4/.mov) в круге: длительность и размер скрипт берёт у `ffprobe` сам. Видео до 60 с,
+  лучше 720×1280, H.264 main + AAC, `-movflags +faststart`, ~2 Мбит/с. Файл 1080×1920 / level 3.1 /
+  дробная длительность давали `MEDIA_FILE_INVALID`. Пересборка, которая прошла:
+  `ffmpeg -i in.mp4 -vf scale=720:1280 -c:v libx264 -profile:v main -pix_fmt yuv420p -b:v 2000k -c:a aac -b:a 128k -movflags +faststart out.mp4`
 - Не путать с `story-passport` (автоответчик kWom): это другой контейнер.
