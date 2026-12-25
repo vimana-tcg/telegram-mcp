@@ -14,6 +14,8 @@
   tg-media/loops/<имя>/ — картинки (порядок = имя файла) + loop.json:
       {"period_hours": 48, "privacy": "everyone", "captions": {"01.jpg": "текст со ссылкой"}}
   Когда круг истёк (время первой сторис круга + period_hours), выкладывает все картинки заново.
+  repeat_hours (необязательно) — повтор реже, чем живёт сторис: period_hours у Telegram максимум 48.
+  Раз в неделю = 167.5: полчаса запаса, иначе из-за почасового крона время сползает на час за круг.
   Сбой (FloodWait, лимит) → следующая попытка через RETRY_HOURS, уже выложенные в этом круге не дублирует.
   story_queue.py loop              — крон раз в час: выложить круг, если пора
   story_queue.py loop-status       — показать круги и когда следующий
@@ -250,6 +252,7 @@ def run_loop(name):
     cfg, files, st = load_loop(name)
     now = datetime.now(KYIV)
     period = int(cfg.get("period_hours", 48))
+    repeat = float(cfg.get("repeat_hours", period))
     if st.get("next_at") and now < datetime.fromisoformat(st["next_at"]):
         return
     done = st.get("done", [])
@@ -281,7 +284,7 @@ def run_loop(name):
             note_history()
     if len(done) == len(files):
         started = datetime.fromisoformat(st.get("round_started") or now.isoformat())
-        st["next_at"] = (started + timedelta(hours=period)).isoformat(timespec="minutes")
+        st["next_at"] = (started + timedelta(hours=repeat)).isoformat(timespec="minutes")
         st["done"] = []
         log(f"КРУГ {name} выложен целиком ({len(files)}), следующий {st['next_at']}")
     else:
@@ -296,7 +299,7 @@ def loop_status():
         cfg, files, st = load_loop(name)
         stop = " СТОП" if os.path.exists(f"{LOOPS}/{name}/STOP") else ""
         print(
-            f"{name}{stop}: {len(files)} сторис, каждые {cfg.get('period_hours', 48)} ч; "
+            f"{name}{stop}: {len(files)} сторис, каждые {cfg.get('repeat_hours', cfg.get('period_hours', 48))} ч; "
             f"следующий {st.get('next_at', 'сейчас')}; в этом круге уже {len(st.get('done', []))}"
         )
     if not loop_dirs():
