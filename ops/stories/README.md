@@ -16,6 +16,7 @@
 1. Папка `/opt/telegram-mcp/tg-media/loops/<имя>/`, в ней картинки 1080×1920 с ASCII-именами (порядок = имя) и `chmod 644`.
 2. Там же `loop.json`:
    `{"period_hours": 48, "privacy": "everyone", "captions": {"01.jpg": "текст со ссылкой"}}`
+   Повтор раз в неделю: добавить `"repeat_hours": 167.5`. `period_hours` не увеличивать: это срок жизни сторис, у Telegram максимум 48.
 3. Если сторис уже выложены вручную, создать `/opt/telegram-mcp/data/story-loop-<имя>.json` с
    `{"next_at": "<время, когда они истекут>"}`, иначе круг выйдет в ближайшие полчаса и будет дубль.
 4. Проверить: `python3 story_queue.py loop-status`.
